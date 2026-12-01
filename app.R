@@ -43,7 +43,11 @@ acc_summer <- bind_rows(
   load_accel("DUML_G_Seapa_2026.xlsx", "DUML", "Seapa"),
   load_accel("PIL_G_Floating_2026.xlsx", "PIL", "Floating"),
   load_accel("PIL_G_Seapa_2026.xlsx", "PIL", "Seapa"),
-  load_accel("MOF_G_Floating_2026.xlsx", "MOF", "Floating")
+  load_accel("MOF_G_Floating_2026.xlsx", "MOF", "Floating"),
+  load_accel("CMAST_G_Floating_2026.xlsx", "CMAST", "Floating"),
+  load_accel("CMAST_G_Seapa_2026.xlsx", "CMAST", "Seapa"),
+  load_accel("CCC_G_Floating_2026.xlsx", "CCC", "Floating"),
+  load_accel("CCC_G_Seapa_2026.xlsx", "CCC", "Seapa")
 ) %>%
   filter(
     !is.na(DateTime),
@@ -52,7 +56,7 @@ acc_summer <- bind_rows(
   arrange(Farm, Type, DateTime)
 
 # Choices
-farm_order <- c("PIL", "DUML", "MOF")
+farm_order <- c("PIL", "DUML", "CMAST", "CCC", "MOF")
 type_order <- c("Floating", "Seapa")
 
 variable_choices <- c(
@@ -67,6 +71,10 @@ dataset_colors <- c(
   "DUML Seapa" = "#cb181d",
   "PIL Floating" = "#238b45",
   "PIL Seapa" = "#9467bd",
+  "CMAST Floating" = "#17becf",
+  "CMAST Seapa" = "#8c564b",
+  "CCC Floating" = "#e377c2",
+  "CCC Seapa" = "#7f7f7f",
   "MOF Floating" = "#ff7f0e"
 )
 
