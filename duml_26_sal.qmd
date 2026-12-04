@@ -1,0 +1,29 @@
+---
+title: 2026-summer-analysis
+format: html
+---
+
+```{r}
+#| label: load-packages
+library(janitor)
+library(tidyverse)
+library(ggplot2)
+library(readxl)
+```
+
+```{r}
+#| label: read-duml-data
+duml_26_sal_raw <- read_xlsx("Cleaned/DUML_Con_2026.xlsx")
+```
+
+
+```{r}
+#| label: clean-data
+duml_26_sal <- duml_26_sal_raw |>
+    clean_names() |>
+    mutate(
+        date_time = ymd_hms(date_time),
+        date = as.Date(date_time),time = format(date_time, "%H:%M:%S")
+        ) |>
+            select(date, time)
+```
