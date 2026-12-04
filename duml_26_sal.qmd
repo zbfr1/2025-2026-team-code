@@ -1,6 +1,7 @@
 ---
-title: 2026-summer-analysis
-format: html
+title: "2026 Daily and Diel Trends"
+author: "Zoe Farris"
+format: pdf
 ---
 
 ```{r}
@@ -9,21 +10,327 @@ library(janitor)
 library(tidyverse)
 library(ggplot2)
 library(readxl)
+library(GGally)
 ```
 
 ```{r}
-#| label: read-duml-data
-duml_26_sal_raw <- read_xlsx("Cleaned/DUML_Con_2026.xlsx")
+#| label: read-data
+duml_sal_26_raw <- read_xlsx("Cleaned/DUML_Con_2026.xlsx")
+duml_do_26_raw <- read_xlsx("Cleaned/DUML_DO_2026_Final.xlsx")
+duml_ph_26_raw <- read_xlsx("Cleaned/DUML_pH_2026.xlsx")
+
+mof_sal_26_raw <- read_xlsx("Cleaned/Moyst_Con_2026.xlsx")
+mof_do_26_raw <- read_xlsx("Cleaned/Moyst_DO_2026.xlsx")
+mof_ph_26_raw <- read_xlsx("Cleaned/Moyst_pH_2026.xlsx")
+
+pil_sal_26_raw <- read_xlsx("Cleaned/PIL_Con_2026.xlsx")
+pil_do_26_raw <- read_xlsx("Cleaned/PIL_DO_2026.xlsx")
+pil_ph_26_raw <- read_xlsx("Cleaned/PIL_pH_2026.xlsx")
 ```
 
-
 ```{r}
-#| label: clean-data
-duml_26_sal <- duml_26_sal_raw |>
+#| label: clean-duml-data
+duml_sal_26 <- duml_sal_26_raw |>
     clean_names() |>
     mutate(
         date_time = ymd_hms(date_time),
-        date = as.Date(date_time),time = format(date_time, "%H:%M:%S")
-        ) |>
-            select(date, time)
+        date = as.Date(date_time),
+        time = format(date_time, "%H:%M:%S")
+    ) |>
+    select(date, time, sal_ppt)
+
+duml_do_26 <- duml_do_26_raw |>
+    clean_names() |>
+    mutate(
+        date_time = ymd_hms(date_time),
+        date = as.Date(date_time),
+        time = format(date_time, "%H:%M:%S")
+    ) |>
+    select(date, time, domg_l_adj, temp_c)
+
+duml_ph_26 <- duml_ph_26_raw |>
+    clean_names() |>
+    mutate(
+        date_time = ymd_hms(date_time),
+        date = as.Date(date_time),
+        time = format(date_time, "%H:%M:%S")
+    ) |>
+    select(date, time, p_h)
+```
+
+```{r}
+#| label: clean-mof-data
+mof_sal_26 <- mof_sal_26_raw |>
+    clean_names() |>
+    mutate(
+        date_time = ymd_hms(date_time),
+        date = as.Date(date_time),
+        time = format(date_time, "%H:%M:%S")
+    ) |>
+    select(date, time, sal_ppt)
+
+mof_do_26 <- mof_do_26_raw |>
+    clean_names() |>
+    mutate(
+        date_time = ymd_hms(date_time),
+        date = as.Date(date_time),
+        time = format(date_time, "%H:%M:%S")
+    ) |>
+    select(date, time, domg_l_adj, temp_c)
+
+mof_ph_26 <- mof_ph_26_raw |>
+    clean_names() |>
+    mutate(
+        date_time = ymd_hms(date_time),
+        date = as.Date(date_time),
+        time = format(date_time, "%H:%M:%S")
+    ) |>
+    select(date, time, p_h)
+```
+
+```{r}
+#| label: clean-pil-data
+pil_sal_26 <- pil_sal_26_raw |>
+    clean_names() |>
+    mutate(
+        date_time = ymd_hms(date_time),
+        date = as.Date(date_time),
+        time = format(date_time, "%H:%M:%S")
+    ) |>
+    select(date, time, sal_ppt)
+
+pil_do_26 <- pil_do_26_raw |>
+    clean_names() |>
+    mutate(
+        date_time = ymd_hms(date_time),
+        date = as.Date(date_time),
+        time = format(date_time, "%H:%M:%S")
+    ) |>
+    select(date, time, domg_l_adj, temp_c)
+
+pil_ph_26 <- pil_ph_26_raw |>
+    clean_names() |>
+    mutate(
+        date_time = ymd_hms(date_time),
+        date = as.Date(date_time),
+        time = format(date_time, "%H:%M:%S")
+    ) |>
+    select(date, time, p_h)
+```
+
+
+```{r}
+#| label: combine-data
+sal_all <- bind_rows(
+    duml_sal_26 %>% mutate(farm = "DUML"),
+    mof_sal_26 %>% mutate(farm = "MOF"),
+    pil_sal_26 %>% mutate(farm = "PIL")
+) %>%
+    filter(!is.na(sal_ppt), sal_ppt >= 0)
+
+temp_all <- bind_rows(
+    duml_do_26 %>% mutate(farm = "DUML"),
+    mof_do_26 %>% mutate(farm = "MOF"),
+    pil_do_26 %>% mutate(farm = "PIL")
+) %>%
+    filter(!is.na(temp_c), temp_c >= 0)
+
+do_all <- bind_rows(
+    duml_do_26 %>% mutate(farm = "DUML"),
+    mof_do_26 %>% mutate(farm = "MOF"),
+    pil_do_26 %>% mutate(farm = "PIL")
+) %>%
+    filter(!is.na(domg_l_adj), domg_l_adj >= 0)
+
+ph_all <- bind_rows(
+    duml_ph_26 %>% mutate(farm = "DUML"),
+    mof_ph_26 %>% mutate(farm = "MOF"),
+    pil_ph_26 %>% mutate(farm = "PIL")
+) %>%
+    filter(!is.na(p_h), p_h > 0)
+```
+
+```{r}
+#| label: daily-salinity-plot
+sal_daily <- sal_all %>%
+    group_by(date, farm) %>%
+    summarise(mean_sal = mean(sal_ppt, na.rm = TRUE), .groups = "drop")
+
+ggplot(sal_daily, aes(x = date, y = mean_sal, color = farm)) +
+    geom_line(linewidth = 0.8) +
+    labs(
+        title = "Daily Average Salinity Across Oyster Farms",
+        x = "Date",
+        y = "Salinity (ppt)",
+        color = "Farm"
+    ) +
+    theme_minimal()
+```
+
+
+```{r}
+#| label: daily-temp-plot
+temp_daily <- temp_all %>%
+    group_by(date, farm) %>%
+    summarise(mean_temp = mean(temp_c, na.rm = TRUE), .groups = "drop")
+
+ggplot(temp_daily, aes(x = date, y = mean_temp, color = farm)) +
+    geom_line(linewidth = 0.8) +
+    labs(
+        title = "Daily Average Water Temperature Across Farms (2026)",
+        x = "Date",
+        y = "Temperature (°C)",
+        color = "Farm"
+    ) +
+    theme_minimal()
+```
+
+
+```{r}
+#| label: daily-do-plot
+do_daily <- do_all %>%
+    group_by(date, farm) %>%
+    summarise(mean_do = mean(domg_l_adj, na.rm = TRUE), .groups = "drop")
+
+ggplot(do_daily, aes(x = date, y = mean_do, color = farm)) +
+    geom_line(linewidth = 0.8) +
+    labs(
+        title = "Daily Average Dissolved Oxygen Across Farms (2026)",
+        x = "Date",
+        y = "DO (mg/L Adjusted)",
+        color = "Farm"
+    ) +
+    theme_minimal()
+```
+
+```{r}
+#| label: daily-ph-plot
+ph_daily <- ph_all %>%
+    group_by(date, farm) %>%
+    summarise(mean_ph = mean(p_h, na.rm = TRUE), .groups = "drop")
+
+ggplot(ph_daily, aes(x = date, y = mean_ph, color = farm)) +
+    geom_line(linewidth = 0.8) +
+    labs(
+        title = "Daily Average pH Across Farms (2026)",
+        x = "Date",
+        y = "pH",
+        color = "Farm"
+    ) +
+    theme_minimal()
+```
+
+```{r}
+#| label: diel-sal-plot
+sal_hourly <- sal_all %>%
+    mutate(hour = hour(hms(time))) %>%
+    group_by(hour, farm) %>%
+    summarise(mean_val = mean(sal_ppt, na.rm = TRUE), .groups = "drop")
+
+p_sal_diel <- ggplot(sal_hourly, aes(x = hour, y = mean_val, color = farm)) +
+    geom_line(linewidth = 1) +
+    geom_point() +
+    scale_x_continuous(breaks = seq(0, 23, by = 3)) +
+    labs(
+        title = "Average 24-Hour Salinity Cycle",
+        x = "Hour of Day (0–23)",
+        y = "Mean Salinity (ppt)",
+        color = "Farm"
+    ) +
+    theme_minimal()
+```
+
+```{r}
+#| label: diel-temp-plot
+temp_hourly <- temp_all %>%
+    mutate(hour = hour(hms(time))) %>%
+    group_by(hour, farm) %>%
+    summarise(mean_val = mean(temp_c, na.rm = TRUE), .groups = "drop")
+
+p_temp_diel <- ggplot(temp_hourly, aes(x = hour, y = mean_val, color = farm)) +
+    geom_line(linewidth = 1) +
+    geom_point() +
+    scale_x_continuous(breaks = seq(0, 23, by = 3)) +
+    labs(
+        title = "Average 24-Hour Water Temperature Cycle",
+        x = "Hour of Day (0–23)",
+        y = "Mean Temperature (°C)",
+        color = "Farm"
+    ) +
+    theme_minimal()
+```
+
+```{r}
+#| label: diel-do-plot
+do_hourly <- do_all %>%
+  mutate(hour = hour(hms(time))) %>%
+  group_by(hour, farm) %>%
+  summarise(mean_val = mean(domg_l_adj, na.rm = TRUE), .groups = "drop")
+
+p_do_diel <- ggplot(do_hourly, aes(x = hour, y = mean_val, color = farm)) +
+  geom_line(linewidth = 1) +
+  geom_point() +
+  scale_x_continuous(breaks = seq(0, 23, by = 3)) +
+  labs(
+    title = "Average 24-Hour Dissolved Oxygen Cycle",
+    x = "Hour of Day (0–23)",
+    y = "Mean DO (mg/L Adjusted)",
+    color = "Farm"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+#| label: diel-ph-plot
+ph_hourly <- ph_all %>%
+  mutate(hour = hour(hms(time))) %>%
+  group_by(hour, farm) %>%
+  summarise(mean_val = mean(p_h, na.rm = TRUE), .groups = "drop")
+
+p_ph_diel <- ggplot(ph_hourly, aes(x = hour, y = mean_val, color = farm)) +
+  geom_line(linewidth = 1) +
+  geom_point() +
+  scale_x_continuous(breaks = seq(0, 23, by = 3)) +
+  labs(
+    title = "Average 24-Hour pH Cycle",
+    x = "Hour of Day (0–23)",
+    y = "Mean pH",
+    color = "Farm"
+  ) +
+  theme_minimal()
+
+print(p_sal_diel)
+print(p_temp_diel)
+print(p_do_diel)
+print(p_ph_diel)
+```
+
+
+```{r}
+#| label: temp-vs-do-interaction
+temp_do_combined <- inner_join(
+    temp_all %>%
+        group_by(date, farm) %>%
+        summarise(mean_temp = mean(temp_c, na.rm = TRUE), .groups = "drop"),
+    do_all %>%
+        group_by(date, farm) %>%
+        summarise(mean_do = mean(domg_l_adj, na.rm = TRUE), .groups = "drop"),
+    by = c("date", "farm")
+)
+
+p_interaction <- ggplot(
+    temp_do_combined,
+    aes(x = mean_temp, y = mean_do, color = farm)
+) +
+    geom_point(alpha = 0.5) +
+    geom_smooth(method = "lm", se = FALSE, linewidth = 1) +
+    labs(
+        title = "Interaction: Temperature vs. Dissolved Oxygen",
+        x = "Mean Daily Temperature (°C)",
+        y = "Mean Daily DO (mg/L Adjusted)",
+        color = "Farm"
+    ) +
+    theme_minimal()
+
+print(p_interaction)
 ```
